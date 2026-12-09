@@ -5,7 +5,7 @@
       "name": "nucleo-f446re",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/nucleo-f446re",
-      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/arm-none-eabi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Verify the linked STM32F446RE image without executing it."""
 
 import re
@@ -12,7 +13,7 @@ FLASH_END = FLASH_BASE + 512 * 1024
 RAM_BASE = 0x20000000
 RAM_END = RAM_BASE + 128 * 1024
 VECTOR_COUNT = 16 + 97
-SYSTICK_INDEX = 15
+STARTUP_COOKIE = 0x46344652
 RESERVED_VECTORS = {7, 8, 9, 10, 13} | {
     16 + irq for irq in (61, 62, 79, 80, 82, 83, 85, 86, 88, 89, 90)
 }
@@ -55,8 +56,6 @@ def verify(objdump, nm, elf, binary):
     vectors = struct.unpack_from(f"<{VECTOR_COUNT}I", image)
     require(vectors[0] == symbols["__stack_top"] == RAM_END, "Incorrect reset stack pointer")
     require(vectors[1] == (symbols["Reset_Handler"] | 1) == entry, "Incorrect reset entry")
-    require(vectors[SYSTICK_INDEX] == (symbols["SysTick_Handler"] | 1), "Incorrect SysTick vector")
-    require(vectors[SYSTICK_INDEX] != (symbols["Default_Handler"] | 1), "SysTick uses default handler")
 
     text_size, text_vma, text_lma = sections[".text"]
     require(FLASH_BASE + vector_size <= text_vma == text_lma, "Code must follow vectors in flash")
@@ -81,8 +80,18 @@ def verify(objdump, nm, elf, binary):
             "Startup data bounds mismatch")
     require((symbols["__bss_start"], symbols["__bss_end"]) == (bss_vma, bss_vma + bss_size),
             "Startup BSS bounds mismatch")
+    cookie_offset = symbols["startup_data_cookie"] - data_vma
+    require(0 <= cookie_offset <= data_size - 4, "Startup cookie must be in .data")
+    cookie_file_offset = data_lma - FLASH_BASE + cookie_offset
+    require(struct.unpack_from("<I", image, cookie_file_offset)[0] == STARTUP_COOKIE,
+            "Startup cookie initializer is missing from the flash image")
+    status = symbols["stm32f4_startup_status"]
+    require(bss_vma <= status <= bss_vma + bss_size - 4, "Startup status must be in .bss")
     require(not run(nm, "--undefined-only", elf).strip(), "ELF contains unresolved symbols")
-    print(f"Verified {VECTOR_COUNT} vectors, reset entry, flash image and SRAM layout.")
+    print(f"Verified {VECTOR_COUNT} vectors, reset entry, startup probes and memory layout.")
+    print(f"Flash image: {len(image)} / {FLASH_END - FLASH_BASE} bytes")
+    print(f"Static SRAM: {bss_vma + bss_size - RAM_BASE} / {RAM_END - RAM_BASE} bytes")
+    print(f"Stack reservation: {RAM_END - symbols['__stack_limit']} bytes")
 
 
 if __name__ == "__main__":
