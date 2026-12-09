@@ -1,0 +1,22 @@
+name: Firmware
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM GNU toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y gcc-arm-none-eabi ninja-build
+      - name: Configure
+        run: cmake --preset nucleo-f446re
+      - name: Build
+        run: cmake --build --preset nucleo-f446re
+      - name: Verify ELF and flash image
+        run: ctest --preset nucleo-f446re
