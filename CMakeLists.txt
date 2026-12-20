@@ -10,6 +10,8 @@ set(linker_script "${CMAKE_CURRENT_SOURCE_DIR}/platform/stm32f446re/stm32f446re.
 add_executable(firmware
   platform/stm32f446re/startup.S
   src/stm32f4/startup_status.c
+  src/stm32f4/rcc.c
+  src/stm32f4/gpio.c
   examples/minimal/main.c
 )
 set_target_properties(firmware PROPERTIES
@@ -19,7 +21,10 @@ set_target_properties(firmware PROPERTIES
   C_EXTENSIONS NO
   LINK_DEPENDS "${linker_script}"
 )
-target_include_directories(firmware PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(firmware PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/boards/nucleo-f446re/include"
+)
 target_include_directories(firmware SYSTEM PRIVATE
   "${cmsis_core_SOURCE_DIR}/CMSIS/Core/Include"
   "${cmsis_device_SOURCE_DIR}/Include"
