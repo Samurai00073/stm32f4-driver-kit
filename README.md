@@ -2,7 +2,8 @@
 
 Bare-metal Embedded C11 firmware foundation for the STM32 NUCLEO-F446RE
 (STM32F446RET6, Cortex-M4). The minimal example exercises reset-time memory
-initialization and exposes its result through a debugger watch symbol.
+initialization and lights the onboard LD2 using the RCC and GPIO drivers
+when the startup check succeeds.
 The build uses ARM GNU GCC, CMake, Ninja, and CMSIS headers.
 
 ## Build and verify
@@ -29,10 +30,25 @@ and build with `cmake --build --preset nucleo-f446re --clean-first`.
 ## Project guide
 
 - [Architecture and memory map](docs/foundation.md)
+- [RCC and GPIO drivers](docs/rcc-gpio.md)
 - [NUCLEO-F446RE bring-up and debugger checks](boards/nucleo-f446re/README.md)
 - [CMSIS versions and third-party licensing](third_party/README.md)
 - [Engineering instructions](AGENTS.md)
 
 Original project code is MIT licensed. The ST-derived vector ordering retains
-its Apache-2.0 copyright and license notice. Peripheral driver development
-starts after foundation review.
+its Apache-2.0 copyright and license notice. The RCC and GPIO modules are the first peripheral drivers. Keep
+physical board validation separate from the automated tests.
+
+## Host-side register tests
+
+Use a native C compiler, CMake 3.24+ and Ninja on the host (not the ARM toolchain):
+
+```sh
+cmake -S tests/host -B build/host -G Ninja
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+These tests compile the actual RCC and GPIO implementation against a simple
+register test double. They check bit fields, port mapping, rejected parameters,
+and preservation of unrelated fields. They do not emulate peripherals.

@@ -13,10 +13,15 @@ jobs:
       - name: Install ARM GNU toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y gcc-arm-none-eabi binutils-arm-none-eabi cmake ninja-build python3
+          sudo apt-get install --no-install-recommends -y gcc-arm-none-eabi binutils-arm-none-eabi cmake ninja-build python3 gcc
       - name: Configure
         run: cmake --preset nucleo-f446re
       - name: Build
         run: cmake --build --preset nucleo-f446re
       - name: Verify ELF and flash image
         run: ctest --preset nucleo-f446re -V
+      - name: Verify RCC and GPIO on host
+        run: |
+          cmake -S tests/host -B build/host -G Ninja
+          cmake --build build/host
+          ctest --test-dir build/host --output-on-failure

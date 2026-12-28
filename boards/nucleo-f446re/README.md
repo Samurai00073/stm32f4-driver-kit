@@ -15,6 +15,19 @@ Reset the target after loading. Set a breakpoint at `main`, then step over
 | 2 | Initialized-data cookie mismatch |
 | 3 | The BSS status word was nonzero on entry |
 
-The example then waits for interrupts. It has no LED or serial output.
+The example enables GPIOA and configures PA5 (LD2) as a low-speed,
+push-pull output. LD2 should be solid green if the startup check passed,
+and remain off otherwise. The firmware then waits for interrupts.
+There is no serial output. Use the debugger watch symbol above to
+distinguish startup failures from LED or board wiring issues.
+
+On a board with normal solder-bridge settings, inspect these registers:
+
+- RCC_AHB1ENR bit 0 is set (GPIOA clock enabled).
+- GPIOA_MODER bits 11:10 equal 1 (PA5 output).
+- GPIOA_OTYPER bit 5 is clear (push-pull).
+- GPIOA_ODR bit 5 is set on successful startup.
+
+Do not reconfigure PA13/PA14 while relying on SWD debugging.
 Record physical results separately, including debugger and firmware versions.
 [ST board documentation](https://www.st.com/en/evaluation-tools/nucleo-f446re.html)
